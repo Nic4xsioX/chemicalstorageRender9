@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en" x-data="{ sidebarOpen: true, active: 'home' }">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lab box store Dashboard</title>
+    
+    <!-- External Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs" defer></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> 
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="../Assets/OHM.jpg">
+    
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Kanit', 'sans-serif'],
+                        kanit: ['Kanit', 'sans-serif']
+                    },
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8'
+                        },
+                        surface: {
+                            50: '#f8fafc',
+                            100: '#f1f5f9',
+                            800: '#1e293b',
+                            900: '#0f172a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Custom CSS for Kanit font -->
+    <style>
+        * {
+            font-family: 'Kanit', sans-serif;
+        }
+        body {
+            font-family: 'Kanit', sans-serif;
+        }
+        .font-kanit {
+            font-family: 'Kanit', sans-serif;
+        }
+        
+        /* Loading Animation Styles */
+        .loading-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.97);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 50;
+            transition: opacity 0.2s;
+        }
+        .loading-square {
+            width: 48px; height: 48px;
+            display: flex; flex-wrap: wrap; gap: 8px;
+        }
+        .loading-square div {
+            width: 16px; height: 16px;
+            border-radius: 4px;
+            opacity: 0.5;
+            animation: dot-pulse 1s infinite;
+        }
+        .loading-square div:nth-child(1) { background: #2563eb; animation-delay: 0s; }
+        .loading-square div:nth-child(2) { background: #facc15; animation-delay: 0.2s; }
+        .loading-square div:nth-child(3) { background: #2563eb; animation-delay: 0.4s; }
+        .loading-square div:nth-child(4) { background: #facc15; animation-delay: 0.6s; }
+        @keyframes dot-pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+        .loading-hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        @keyframes gradient-move {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        .labbox-animated {
+            background-size: 300% 300%;
+            animation: gradient-move 5s linear infinite, pulse 4s cubic-bezier(0.4,0,0.6,1) infinite;
+            opacity: 0.7;
+        }
+        @keyframes pulse {
+            0%, 100% { filter: drop-shadow(0 1px 4px #fde04733); }
+            50% { filter: drop-shadow(0 4px 16px #fde04755); }
+        }
+    </style>
+</head>
+
+<body class="bg-gradient-to-br from-slate-50 to-slate-100 text-slate-800 font-sans">
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="text-center">
+            <div class="loading-square">
+                <div></div>
+                <div></div>
+                <div></div>
+                <div></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="flex h-screen">
+        
+        <!-- ===== SIDEBAR ===== -->
+        <aside 
+            :class="sidebarOpen ? 'w-72' : 'w-20'"
+            class="bg-white shadow-lg transition-all duration-300 ease-in-out flex flex-col border-r border-gray-200 relative"
+        >
+            <!-- Sidebar Header -->
+            <div class="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50">
+                <div class="flex items-center gap-3">
+                    <button 
+                        @click="sidebarOpen = !sidebarOpen" 
+                        class="p-2 rounded-lg hover:bg-gray-200 transition-colors text-gray-600 hover:text-gray-800"
+                        aria-label="Toggle sidebar"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg overflow-hidden flex items-center justify-center bg-gray-100">
+                            <img src="../Assets/OHM.jpg" alt="Logo" class="object-contain w-full h-full" />
+                        </div>
+                        <div x-show="sidebarOpen" class="transition-all duration-200">
+                            <span class="text-lg font-bold bg-gradient-to-r from-yellow-400 via-amber-500 to-blue-600 bg-clip-text text-transparent labbox-animated">
+                                Lab box store
+                            </span>
+                            <p class="text-xs text-gray-500 mt-1">Management System</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="flex-1 px-3 py-4 space-y-2">
+                <a href="home"
+                    :class="active === 'home' ? 'bg-blue-100 text-blue-700 border-blue-200' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-800'"
+                    class="flex items-center gap-3 px-3 py-2 rounded-lg border transition-colors font-medium">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5a2 2 0 012-2h4a2 2 0 012 2v6H8V5z"></path>
+                    </svg>
+                    <span x-show="sidebarOpen" class="transition-all duration-200">Dashboard</span>
+                </a>
+                
+                <a href="logdata"
+                    :class="active === 'log' ? 'bg-blue-100 text-blue-700 border-blue-200' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-800'"
+                    class="flex items-center gap-3 px-3 py-2 rounded-lg border transition-colors font-medium">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <span x-show="sidebarOpen" class="transition-all duration-200">Log Data</span>
+                </a>
+                
+                <a href="noti"
+                    :class="active === 'noti' ? 'bg-blue-100 text-blue-700 border-blue-200' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-800'"
+                    class="flex items-center gap-3 px-3 py-2 rounded-lg border transition-colors font-medium">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-5 5v-5z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                    </svg>
+                    <span x-show="sidebarOpen" class="transition-all duration-200">Notifications</span>
+                </a>
+
+                <!-- Create Barcode -->
+                <a href="create_barcode.html"
+                    :class="active === 'create_barcode' ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'text-gray-600 hover:bg-indigo-50 hover:text-indigo-800'"
+                    class="flex items-center gap-3 px-3 py-2 rounded-lg border transition-colors font-medium">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <rect x="3" y="6" width="18" height="12" rx="2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></rect>
+                        <line x1="7" y1="10" x2="7" y2="14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></line>
+                        <line x1="11" y1="10" x2="11" y2="14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></line>
+                        <line x1="15" y1="10" x2="15" y2="14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></line>
+                    </svg>
+                    <span x-show="sidebarOpen" class="transition-all duration-200">Create Barcode</span>
+                </a>
+                <!-- Print Barcode -->
+                <a href="Print_barcode.html"
+                    :class="active === 'print_barcode' ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'text-gray-600 hover:bg-indigo-50 hover:text-indigo-800'"
+                    class="flex items-center gap-3 px-3 py-2 rounded-lg border transition-colors font-medium">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <rect x="6" y="9" width="12" height="7" rx="2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></rect>
+                        <path d="M6 9V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                        <path d="M9 16h6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                    <span x-show="sidebarOpen" class="transition-all duration-200">Print Barcode</span>
+                </a>
+
+                <!-- Divider -->
+                <div class="relative my-4">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-gray-200"></div>
+                    </div>
+                    <div class="relative flex justify-center text-xs">
+                        <span class="bg-white px-2 text-gray-500" x-show="sidebarOpen">Quick Actions</span>
+                    </div>
+                </div>
+
+                <!-- Quick Action Buttons -->
+                <div x-show="sidebarOpen" class="space-y-2">
+                    <button id="helpButton" type="button" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 transition-colors font-medium border border-sky-200">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10hac01M12 14h.01M16 10h.01M12 18h.01M12 6h.01" />
+                        </svg>
+                        <span>Help</span>
+                    </button>
+                </div>
+            </nav>
+
+            <!-- Sidebar Footer -->
+            <div class="p-4 border-t border-gray-200 bg-gray-50">
+                <div class="flex flex-col items-center justify-center py-2">
+                    <img src="../Assets/OHM.jpg" alt="School Logo" class="w-14 h-14 rounded-lg shadow mb-2" />
+                    <span class="flex items-center gap-1 text-xs text-green-600 font-medium mb-1">
+                        <span class="w-2 h-2 bg-green-400 rounded-full"></span> Online
+                    </span>
+                    <a href="https://spr.ac.th" target="_blank" rel="noopener"
+                       class="mt-2 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-gradient-to-r from-sky-200 to-blue-400 text-blue-900 font-semibold shadow hover:from-blue-300 hover:to-blue-500 hover:text-white hover:shadow-lg transition-all duration-200 transform hover:scale-105 text-base sm:text-lg sm:w-auto sm:px-4 sm:py-2.5">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 4v1m0 14v1m8-8h1M4 12H3m15.364-6.364l.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        </svg>
+                        <span class="truncate">Go to School Website</span>
+                    </a>
+                </div>
+                <!-- Contact Menu -->
+                <button id="contactButton" class="mt-3 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors font-medium">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10.5V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2h14a2 2 0 002-2v-4.5M17 8l-5 5-5-5" />
+                    </svg>
+                    <span>Contact</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- ===== MAIN CONTENT ===== -->
+        <main class="flex-1 overflow-hidden" style="position:relative;">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b border-gray-200 px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <h1 class="text-2xl font-bold text-gray-800">Chemicals</h1>
+                    <div class="flex items-center gap-4">
+                        <!-- Search Bar -->
+                        <div class="relative">
+                            <svg class="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            <input 
+                                id="searchInput"
+                                type="text" 
+                                placeholder="Search chemicals..." 
+                                class="pl-10 pr-4 py-2 w-64 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard Content -->
+            <div class="p-6 overflow-y-auto h-full bg-gray-50">
+                
+                <!-- ===== STATISTICS CARDS ===== -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
+                    <!-- Out of Stock -->
+                    <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600">Out of Stock</p>
+                                <p id="outOfStockCount" class="text-2xl font-bold text-rose-600">0</p>
+                            </div>
+                            <div class="w-10 h-10 bg-rose-100 rounded-lg flex items-center justify-center">
+                                <svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Total Chemicals -->
+                    <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600">Total Chemicals</p>
+                                <p id="totalCount" class="text-2xl font-bold text-sky-600">0</p>
+                            </div>
+                            <div class="w-10 h-10 bg-sky-100 rounded-lg flex items-center justify-center">
+                                <svg class="w-5 h-5 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Expiring Soon -->
+                    <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600">Expiring Soon</p>
+                                <p id="expiringSoonCount" class="text-2xl font-bold text-amber-600">0</p>
+                            </div>
+                            <div class="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
+                                <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Expired -->
+                    <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600">Expired</p>
+                                <p id="expiredCount" class="text-2xl font-bold text-rose-500">0</p>
+                            </div>
+                            <div class="w-10 h-10 bg-rose-100 rounded-lg flex items-center justify-center">
+                                <svg class="w-5 h-5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- In Stock -->
+                    <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600">In Stock</p>
+                                <p id="inStockCount" class="text-2xl font-bold text-emerald-600">0</p>
+                            </div>
+                            <div class="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center">
+                                <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Room Temperature -->
+                    <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600">Room Temperature</p>
+                                <p id="roomTempCount" class="text-2xl font-bold text-violet-600">0</p>
+                            </div>
+                            <div class="w-10 h-10 bg-violet-100 rounded-lg flex items-center justify-center">
+                                <svg class="w-5 h-5 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== CHEMICAL CARDS CONTAINER ===== -->
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-200">
+                        <h2 class="text-lg font-semibold text-gray-800">Chemical List</h2>
+                    </div>
+                    <div class="p-6">
+                        <div id="cardContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
+                            <!-- Chemical cards will be dynamically inserted here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ===== DETAILS PANEL ===== -->
+    <div id="leftDetailsPanel"
+        class="fixed top-0 left-0 h-full w-full max-w-lg bg-white shadow-2xl transform -translate-x-full transition-transform duration-300 flex flex-col z-50">
+        
+        <!-- Panel Header -->
+        <div class="flex items-center justify-between p-6 border-b border-slate-200">
+            <h2 id="leftDetailsTitle" class="text-xl font-semibold text-slate-800">รายละเอียดสารเคมี</h2>
+            <button 
+                onclick="closeLeftPanel()" 
+                class="p-2 rounded-lg hover:bg-slate-100 transition-colors text-slate-600 hover:text-slate-800"
+                aria-label="Close panel"
+            >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Panel Content -->
+        <div class="flex-1 p-6 overflow-y-auto">
+            <!-- Quantity Display -->
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-slate-50 rounded-xl p-4 text-center">
+                    <div class="text-sm font-medium text-slate-600 mb-2">ShelfCount</div>
+                    <div id="shelfCountDisplay" class="text-2xl font-bold text-blue-600">0</div>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-4 text-center">
+                    <div class="text-sm font-medium text-slate-600 mb-2">CabinetCount</div>
+                    <div id="cabinetCountDisplay" class="text-2xl font-bold text-green-600">0</div>
+                </div>
+            </div>
+
+            <!-- Chemical Image -->
+            <div id="leftDetailsImageContainer" class="mb-6 bg-slate-100 rounded-xl overflow-hidden h-48 flex items-center justify-center">
+                <div class="text-slate-400">
+                    <svg class="w-12 h-12 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                    <p class="text-sm">No Image</p>
+                </div>
+            </div>
+
+            <!-- Chemical Details -->
+            <div id="leftDetailsContent" class="space-y-4 text-slate-600 relative">
+                <!-- Edit Button -->
+                <button id="editChemicalButton" class="absolute top-0 right-0 p-2 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-600 hover:text-blue-700 transition-colors duration-200 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                    </svg>
+                </button>
+                <div id="chemicalDetailsContainer">
+                    <p>รายละเอียดสารเคมีจะแสดงที่นี่</p>
+                    <!-- ฟอร์มลบสารจะถูก render โดย JS ใน showLeftDetailsPanel -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Actions -->
+        <div class="p-6 border-t border-slate-200 space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+                <button id="borrowButton" class="bg-green-600 hover:bg-green-700 text-white px-4 py-3 rounded-lg font-medium transition-colors flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                    </svg>
+                    Borrow Chemical
+                </button>
+                <button id="returnButton" class="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-3 rounded-lg font-medium transition-colors flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    Add Chemical
+                </button>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <button id="addChemicalButton" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-3 rounded-lg font-medium transition-colors flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                    </svg>
+                    Add this chemical
+                </button>
+                <button id="deleteChemicalButton" class="bg-red-600 hover:bg-red-700 text-white px-4 py-3 rounded-lg font-medium transition-colors flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                    Delete Chemical
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== POPUP MODALS ===== -->
+    
+    <!-- Add Chemical Popup -->
+    <div id="popupOverlay" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div id="addChemicalPopup" class="bg-white rounded-lg shadow-xl w-full max-w-md">
+            <div class="p-4 border-b border-gray-200">
+                <h2 class="text-xl font-bold mb-4 text-sky-700">Add Chemical Data</h2>
+            </div>
+            <form class="p-4" id="addChemicalFormPopup">
+                <div>
+                    <label for="popup_barcode" class="block text-sm font-medium text-gray-700 mb-2">Barcode</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="popup_barcode" autocomplete="off"
+                            class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
+                            placeholder="Enter or scan barcode" />
+                        <button type="button" id="scanBarcodeBtn" 
+                            class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V6a1 1 0 00-1-1H5a1 1 0 00-1 1v1a1 1 0 001 1zm12 0h2a1 1 0 001-1V6a1 1 0 00-1-1h-2a1 1 0 00-1 1v1a1 1 0 001 1zM5 20h2a1 1 0 001-1v-1a1 1 0 00-1-1H5a1 1 0 00-1 1v1a1 1 0 001 1z" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label for="add_expiry" class="block text-sm font-medium text-gray-700 mb-2">Expiry Date</label>
+                    <input type="date" id="popup_expire"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+                </div>
+                <div>
+                    <label for="add_import" class="block text-sm font-medium text-gray-700 mb-2">Import Date</label>
+                    <input type="date" id="popup_import"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+                </div>
+                <div class="mb-4">
+                    <label for="add_location" class="block mb-1 font-medium text-gray-700">Storage Location</label>
+                    <select id="popup_location" name="popup_location" class="w-full p-2 rounded-lg bg-white border border-gray-300" required>
+                        <option value="">--Select location--</option>
+                        <option value="Shelf">Shelf</option>
+                        <option value="Cabinet">Cabinet</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="Picture" class="block text-sm font-medium text-gray-700 mb-2">Select Image</label>
+                    <input type="file" id="popup_picture" name="popup_picture" accept="image/png, image/jpeg" class="w-full px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+                </div>
+            </form>
+            <div class="p-4 border-t border-gray-200 flex justify-end gap-3">
+                <button id="popup_cancel" type="button" class="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium">Cancel</button>
+                <button id="popup_confirm" type="button" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">Save Data</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Borrow Chemical Popup -->
+    <div id="borrowPopupOverlay" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div id="borrowPopup" class="bg-white rounded-lg shadow-xl w-full max-w-md">
+            <div class="p-4 border-b border-gray-200">
+                <h2 class="text-lg font-semibold text-gray-800">Enter chemical borrowing information</h2>
+            </div>
+            <div class="p-4 space-y-4">
+                <input id="borrow_name" type="text" placeholder="Borrower Name" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+                <input id="borrow_barcode" type="text" placeholder="Barcode" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+                <input id="borrow_class" type="text" placeholder="Classroom (e.g. Grade 11/1)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+                <input id="borrow_phone" type="text" placeholder="Phone Number" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+            </div>
+            <div class="p-4 border-t border-gray-200 flex justify-end gap-3">
+                <button id="borrow_cancel" class="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium">Cancel</button>
+                <button id="borrow_confirm" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Return Chemical Popup -->
+    <div id="returnPopupOverlay" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div id="returnPopup" class="bg-white rounded-lg shadow-xl w-full max-w-md">
+            <div class="p-4 border-b border-gray-200">
+                <h2 class="text-lg font-semibold text-gray-800">Enter chemical return information</h2>
+            </div>
+            <div class="p-4 space-y-4">
+                <input id="return_name" type="text" placeholder="Returner Name" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent" />
+                <input id="return_barcode" type="text" placeholder="Barcode" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent" />
+                <input id="return_class" type="text" placeholder="Classroom (e.g. Grade 11/1)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent" />
+                <input id="return_phone" type="text" placeholder="Phone Number" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent" />
+            </div>
+            <div class="p-4 border-t border-gray-200 flex justify-end gap-3">
+                <button id="return_cancel" class="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium">Cancel</button>
+                <button id="return_confirm" class="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 font-medium">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Chemical Popup -->
+    <div id="deleteChemicalPopupOverlay" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div id="deleteChemicalPopup" class="bg-white rounded-lg shadow-xl w-full max-w-md">
+            <div class="p-4 border-b border-gray-200">
+                <h2 class="text-lg font-semibold text-red-600">Delete this chemical</h2>
+            </div>
+            <div class="p-4 space-y-4">
+                <div>
+                    <label for="delete_barcode" class="block text-sm font-medium text-gray-700 mb-2">Barcode</label>
+                    <div class="flex gap-2">
+                        <input id="delete_barcode" type="text" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg" placeholder="กรอก Barcode" />
+                        <button type="button" id="scanDeleteBarcodeBtn" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V6a1 1 0 00-1-1H5a1 1 0 00-1 1v1a1 1 0 001 1zm12 0h2a1 1 0 001-1V6a1 1 0 00-1-1h-2a1 1 0 00-1 1v1a1 1 0 001 1zM5 20h2a1 1 0 001-1v-1a1 1 0 00-1-1H5a1 1 0 00-1 1v1a1 1 0 001 1z" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label for="delete_time" class="block text-sm font-medium text-gray-700 mb-2">Delete date</label>
+                    <input type="datetime-local" id="delete_time" class="w-full px-3 py-2 border border-gray-300 rounded-lg" />
+                </div>
+            </div>
+            <div class="p-4 border-t border-gray-200 flex justify-end gap-3">
+                <button id="delete_cancel" class="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium">Cancel</button>
+                <button id="delete_confirm" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== FLOATING ACTION BUTTON ===== -->
+    <div class="fixed bottom-6 right-6 z-40 flex gap-3" x-data="{ showAddChemicalModal: false }">
+        <button id="addChemicalFloatingButton" @click="showAddChemicalModal = true" class="w-12 h-12 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-lg flex items-center justify-center transition-colors">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+        </button>
+        <button id="deleteModeButton" class="w-12 h-12 bg-rose-600 hover:bg-rose-700 text-white rounded-lg shadow-lg flex items-center justify-center transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+            </svg>
+        </button>
+        <!-- Modal เพิ่มสารเคมี -->
+        <div x-show="showAddChemicalModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50" x-cloak>
+            <div @click.away="showAddChemicalModal = false" class="bg-white p-6 rounded-lg shadow-xl w-full max-w-lg border border-gray-200">
+                <h3 class="text-xl font-bold mb-4 text-gray-800">Add Chemical Data</h3>
+                <form id="addChemicalForm" enctype="multipart/form-data" class="space-y-4">
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-1">Name</label>
+                        <input type="text" name="Name" required class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent" />
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-1">Formula</label>
+                        <input type="text" name="formula" required class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent" />
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-1">Type</label>
+                        <select id="addChemicalType" name="Type" required class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent">
+                            <option value="">-- Select Type --</option>
+                            <option value="Solid">Solid</option>
+                            <option value="Liquid">Liquid</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-1">Warning</label>
+                        <input type="text" name="Warning" class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent" />
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-1">Elucidation</label>
+                        <textarea name="Elucidation" class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-1">LocateName</label>
+                        <select id="addChemicalLocateName" name="LocateNameBase" required class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent">
+                            <option value="">-- Select Location --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-1">Select Image</label>
+                        <input type="file" name="Picture" accept="image/png, image/jpeg" class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent" />
+                    </div>
+                    <div class="flex justify-end gap-3 mt-6">
+                        <button type="button" @click="showAddChemicalModal = false" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-600 font-medium hover:bg-gray-200">Cancel</button>
+                        <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 text-white font-medium hover:bg-emerald-700">Save Data</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- ===== JS ป้องกัน submit ซ้ำซ้อน (วางไว้ท้าย <body>) ===== -->
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const form = document.getElementById('addChemicalForm');
+      if (!form) return;
+      if (!window.addChemicalFormBound) {
+        let isSubmitting = false;
+        form.addEventListener('submit', async function(e) {
+          e.preventDefault();
+          if (isSubmitting) return;
+          isSubmitting = true;
+          console.log('SUBMIT ADD CHEMICAL FORM');
+          const Name = form.elements['Name'].value.trim();
+          const formula = form.elements['formula'].value.trim();
+          const Type = form.elements['Type'].value.trim();
+          const Warning = form.elements['Warning'].value.trim();
+          const Elucidation = form.elements['Elucidation'].value.trim();
+          const LocateNameBase = form.elements['LocateNameBase'].value.trim();
+          const PictureInput = form.elements['Picture'];
+          const file = PictureInput && PictureInput.files && PictureInput.files[0] ? PictureInput.files[0] : null;
+
+          if (!Name || !formula || !Type || !LocateNameBase) {
+            Swal.fire('Please fill in all required fields', '', 'info');
+            isSubmitting = false;
+            return;
+          }
+
+          // 1. ดึงข้อมูล chemical ทั้งหมดที่ locatename ขึ้นต้นด้วยค่าที่เลือก
+          let maxNumber = 0;
+          try {
+            const res = await fetch('/Storage');
+            const chemicals = await res.json();
+            chemicals.forEach(item => {
+              if (item.locatename && item.locatename.startsWith(LocateNameBase)) {
+                // ตรวจสอบว่า locatename เป็นรูปแบบ EL01, EL02, ...
+                const match = item.locatename.match(new RegExp('^' + LocateNameBase + '(\\d{2})$'));
+                if (match) {
+                  const num = parseInt(match[1], 10);
+                  if (num > maxNumber) maxNumber = num;
+                }
+              }
+            });
+          } catch (err) {
+            Swal.fire('Error fetching data for location count', '', 'error');
+            isSubmitting = false;
+            return;
+          }
+          const nextNumber = (maxNumber + 1).toString().padStart(2, '0');
+          const LocateName = LocateNameBase + nextNumber;
+
+          // 3. แปลงรูปเป็น base64 ถ้ามี
+          let pictureBase64 = '';
+          if (file) {
+            pictureBase64 = await fileToBase64(file);
+          }
+
+          // 4. ส่งข้อมูลไป backend
+          const data = { Name, formula, Type, Warning, Elucidation, LocateName, picture: pictureBase64 };
+
+          try {
+            const response = await fetch('/Storage', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(data)
+            });
+
+            if (!response.ok) {
+              let errMsg = 'Error saving data';
+              try {
+                const err = await response.json();
+                errMsg = err.error || errMsg;
+              } catch {}
+              throw new Error(errMsg);
+            }
+
+            Swal.fire('Chemical data added successfully', '', 'success');
+            form.reset();
+            // ปิด modal
+            if (window.Alpine) {
+              window.Alpine.store && window.Alpine.store('showAddChemicalModal', false);
+            } else {
+              const modal = document.querySelector('[x-show="showAddChemicalModal"]');
+              if (modal) modal.style.display = 'none';
+            }
+            if (typeof fetchStorageData === 'function') fetchStorageData();
+          } catch (err) {
+            console.error('Error adding chemical:', err);
+            Swal.fire(err.message || 'Error occurred', '', 'error');
+          } finally {
+            isSubmitting = false;
+          }
+        });
+        window.addChemicalFormBound = true;
+        console.log('BIND SUBMIT');
+      }
+
+      // ====== Type/LocateName dropdown logic (ผูก event แค่ครั้งเดียว) ======
+      const typeSelect = document.getElementById('addChemicalType');
+      const locateSelect = document.getElementById('addChemicalLocateName');
+      if (typeSelect && locateSelect && !window.addChemicalTypeBound) {
+        const solidOptions = Array.from({length: 26}, (_, i) => String.fromCharCode(65 + i)); // A-Z
+        const liquidOptions = ['AL', 'BL', 'CL', 'DL', 'EL', 'FL', 'GL', 'JL', 'KL', 'LL', 'XL'];
+        function updateLocateOptions() {
+          locateSelect.innerHTML = '<option value="">-- Select Location --</option>';
+          let options = [];
+          if (typeSelect.value === 'Solid') {
+            options = solidOptions;
+          } else if (typeSelect.value === 'Liquid') {
+            options = liquidOptions;
+          }
+          options.forEach(opt => {
+            const option = document.createElement('option');
+            option.value = opt;
+            option.textContent = opt;
+            locateSelect.appendChild(option);
+          });
+        }
+        typeSelect.addEventListener('change', updateLocateOptions);
+        window.addChemicalTypeBound = true;
+      }
+
+      // ฟังก์ชันแปลงไฟล์เป็น base64
+      function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(',')[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+    });
+    </script>
+
+    <!-- Help Modal -->
+    <div id="helpModal" class="fixed inset-0 bg-black bg-opacity-40 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 relative">
+            <button id="closeHelpModal" class="absolute top-3 right-3 text-slate-400 hover:text-rose-500 text-2xl font-bold">×</button>
+            <h2 class="text-xl font-bold mb-4 text-sky-700">How to Use the System</h2>
+            <ol class="list-decimal list-inside space-y-2 text-gray-700">
+                <li><span class="font-semibold text-sky-600">Dashboard:</span> View all chemical data and overall statistics in the system.</li>
+                <li><span class="font-semibold text-emerald-600">Chemical Cards:</span> Click a card to view details and manage chemicals.</li>
+                <li><span class="font-semibold text-violet-600">Add new chemical:</span> Use the <span class="text-emerald-600">"+"</span> floating button to add a new chemical.</li>
+                <li><span class="font-semibold text-amber-600">Borrow/Return:</span> Use the buttons in the details panel to borrow or return chemicals.</li>
+                <li><span class="font-semibold text-rose-600">Delete chemical:</span> Use the delete button in the details panel or the floating delete button.</li>
+                <li><span class="font-semibold text-indigo-600">Search:</span> Use the search bar above to find chemicals by name or barcode.</li>
+                <li><span class="font-semibold text-teal-600">Statistics:</span> See the number of chemicals in each state (expired/expiring soon/in stock).</li>
+                <li><span class="font-semibold text-amber-600">Notifications:</span> Check for notifications from the Notifications menu.</li>
+                <li><span class="font-semibold text-pink-600">History:</span> See your work history from the Log Data menu.</li>
+            </ol>
+            <div class="mt-6 p-4 bg-sky-50 rounded-lg">
+                <p class="text-sm text-sky-700"><strong>Note:</strong> The system will automatically log all work by default for checking and tracking.</p>
+            </div>
+            <div class="mt-6 text-right">
+                <button id="closeHelpModal2" class="px-4 py-2 bg-sky-600 text-white rounded-lg hover:bg-sky-700">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('helpButton').addEventListener('click', function() {
+            document.getElementById('helpModal').classList.remove('hidden');
+        });
+        document.getElementById('closeHelpModal').addEventListener('click', function() {
+            document.getElementById('helpModal').classList.add('hidden');
+        });
+        document.getElementById('closeHelpModal2').addEventListener('click', function() {
+            document.getElementById('helpModal').classList.add('hidden');
+        });
+    </script>
+
+    <!-- Contact Modal -->
+    <div id="contactModal" class="fixed inset-0 bg-black bg-opacity-40 z-50 flex items-center justify-center hidden">
+      <div class="bg-white rounded-xl shadow-xl max-w-xs w-full p-6 relative flex flex-col items-center">
+        <button id="closeContactModal" class="absolute top-3 right-3 text-gray-400 hover:text-rose-500 text-2xl font-bold">×</button>
+        <div class="bg-blue-100 rounded-full w-14 h-14 flex items-center justify-center mb-4">
+          <svg class="w-8 h-8 text-blue-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" fill="none"/>
+            <path d="M3 7l9 6 9-6" stroke="currentColor" fill="none"/>
+          </svg>
+        </div>
+        <h2 class="text-xl font-bold text-center text-gray-900 mb-1">Contact Administrator</h2>
+        <p class="text-gray-500 text-center text-sm mb-4">If you have any issues or questions about the system,<br>please contact:</p>
+        <div class="text-left w-full space-y-1 mb-2">
+          <div><span class="font-bold">Email:</span> ohmza.jang@gmail.com</div>
+          <div><span class="font-bold">Phone:</span> 096-651-9965</div>
+          <div><span class="font-bold">Line ID:</span> dl030</div>
+        </div>
+        <div class="mt-4 w-full text-right">
+          <button id="closeContactModal2" class="px-4 py-2 bg-sky-600 text-white rounded-lg hover:bg-sky-700">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+        document.getElementById('contactButton').addEventListener('click', function() {
+            document.getElementById('contactModal').classList.remove('hidden');
+        });
+        document.getElementById('closeContactModal').addEventListener('click', function() {
+            document.getElementById('contactModal').classList.add('hidden');
+        });
+        document.getElementById('closeContactModal2').addEventListener('click', function() {
+            document.getElementById('contactModal').classList.add('hidden');
+        });
+    </script>
+
+<!-- Modal/Panel สำหรับรายละเอียดขวา -->
+<div id="itemDetailsModal" style="position:fixed; top:0; right:0; width:400px; height:100vh; background:#222; color:#fff; z-index:1000; transform:translateX(100%); transition:0.3s;">
+  <button onclick="closeRightModal()" style="float:right; font-size:2rem;">×</button>
+  <div id="rightDetailsContent" style="padding:2rem;"></div>
+</div>
+</body>
+</html>
+<!-- เชื่อมไฟล์ JS -->
+<script src="../JS/home.js"></script>
